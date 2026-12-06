@@ -1,0 +1,10 @@
+{
+    "version": "1.0",
+    "menu": {
+        "clamavconsole": {
+            "label": "ClamAV Console",
+            "order": 100,
+            "path": "dashboard.html"
+        }
+    }
+}
