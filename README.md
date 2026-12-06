@@ -11,7 +11,7 @@ A Cockpit dashboard for monitoring and managing an existing ClamAV installation 
 The dashboard has six tabs:
 
 - **Overview** — ClamD and FreshClam service state, daemon response, ClamAV version, signature database inventory, database size and last update time.
-- **Database** — signature database details, recent FreshClam activity, and a manual database update action. The manual action temporarily stops `freshclam.service`, runs `/usr/bin/freshclam`, and then attempts to restart the service.
+- **Database** — signature database details, recent FreshClam activity, and a manual database update action. The manual action temporarily stops `clamav-freshclam.service`, runs `/usr/bin/freshclam`, and then attempts to restart the service.
 - **Manual Scan** — on-demand file, directory, or full-filesystem scans using the existing ClamD daemon through `clamdscan`. Scans are read-only; the Console does not delete, move, or quarantine files.
 - **Scheduled Scans** — optional daily or weekly read-only scans. No scheduled scan is configured by default. The dashboard creates the required systemd service and timer when an administrator saves a schedule.
 - **Scan Exclusions** — add and remove existing absolute file or directory paths. The helper maintains a Console-managed `ExcludePath` block in `/etc/clamd.d/scan.conf`, backs up the configuration before changes, restarts `clamd@scan`, and checks that ClamD responds.
@@ -19,9 +19,7 @@ The dashboard has six tabs:
 
 Status information refreshes every 30 seconds.
 
-## Missing ClamAV behaviour
-
-ClamAV Monitor will detect if ClamAV is not installed.
+## First-run ClamAV setup
 
 ![ClamAV Console with ClamAV not installed](screenshots/clamav-not-installed.webp)
 
@@ -33,13 +31,93 @@ On startup, the Console checks for these executables:
 - `sigtool`
 - `clamd`
 
-If one or more are unavailable, it displays a limited first-run screen listing the missing executables and showing this example installation command:
+If one or more are unavailable, the Overview tab displays a first-run setup guide. The same procedure is documented below for administrators who prefer to prepare ClamAV before opening Cockpit.
+
+**Important:** ClamAV Console does not install, configure, enable or start ClamAV. The commands below are run by the server administrator. They describe the EPEL 9 package layout tested on RHEL 9.9; other package builds may use different service names, users or configuration paths.
+
+### 1. Enable the required repositories
+
+**RHEL 9:** enable CodeReady Builder and install the EPEL release package:
 
 ```bash
-sudo dnf install clamav clamav-freshclam clamd
+subscription-manager repos --enable codeready-builder-for-rhel-9-$(arch)-rpms
+dnf install https://dl.fedoraproject.org/pub/epel/epel-release-latest-9.noarch.rpm
 ```
 
-The Console does **not** run that command. Repository enablement, package installation, ClamAV configuration, and service setup are entirely the administrator's responsibility. Refresh the Cockpit page after ClamAV has been installed and all required executables are available.
+**Rocky Linux 9 / AlmaLinux 9:** install the DNF plugins and EPEL release package, then enable CRB:
+
+```bash
+dnf install dnf-plugins-core epel-release
+dnf config-manager --set-enabled crb
+```
+
+### 2. Install ClamAV
+
+```bash
+dnf install clamav clamav-freshclam clamd
+```
+
+### 3. Configure FreshClam and download the initial databases
+
+Edit `/etc/freshclam.conf`:
+
+- Ensure the `Example` directive is commented out as `#Example`.
+- Set the database owner to the EPEL package account:
+
+```text
+DatabaseOwner clamupdate
+```
+
+Ensure the database directory exists with the expected ownership:
+
+```bash
+install -d -o clamupdate -g clamupdate /var/lib/clamav
+```
+
+Download and test the initial signature databases:
+
+```bash
+freshclam
+```
+
+### 4. Configure the ClamD scanner
+
+Edit `/etc/clamd.d/scan.conf`:
+
+- Ensure `Example` is commented out as `#Example`.
+- Keep the package's active `User clamscan` setting.
+- Enable one local socket directive and its permissions. Remove any duplicate active `LocalSocket` line:
+
+```text
+LocalSocket /run/clamd.scan/clamd.sock
+LocalSocketMode 660
+```
+
+The default database directory is `/var/lib/clamav`. TCP listening is not required for this local Cockpit plugin.
+
+### 5. Enable and start the services
+
+```bash
+systemctl enable --now clamav-freshclam.service
+systemctl enable --now clamd@scan.service
+```
+
+### 6. Verify the installation
+
+```bash
+systemctl status clamav-freshclam.service --no-pager
+systemctl status clamd@scan.service --no-pager
+clamdscan --ping=5
+clamdscan --fdpass /etc/hostname
+```
+
+ClamD should respond with `PONG`, and the test file should report `OK`. Confirm that the database files have been created in `/var/lib/clamav`.
+
+### 7. Load ClamAV Console
+
+Once all five required executables are available, refresh the browser with **Ctrl+F5**. The full dashboard will then load.
+
+The Console does not run any of the setup commands above. Repository enablement, package installation, configuration and service operation remain under administrator control.
 
 ## Requirements
 
