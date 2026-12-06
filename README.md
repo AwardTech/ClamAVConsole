@@ -17,7 +17,7 @@ The dashboard has six tabs:
 - **Scan Exclusions** — add and remove existing absolute file or directory paths. The helper maintains a Console-managed `ExcludePath` block in `/etc/clamd.d/scan.conf`, backs up the configuration before changes, restarts `clamd@scan`, and checks that ClamD responds.
 - **Diagnostics** — collected command output and service/database details for troubleshooting.
 
-Status information refreshes every 30 seconds.
+Status information refreshes every 30 seconds. The Console version is displayed in the connection strip.
 
 ## First-run ClamAV setup
 
