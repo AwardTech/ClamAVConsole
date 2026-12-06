@@ -1,0 +1,28 @@
+#!/usr/bin/python3
+"""Run the ClamAV Console's configured scheduled scan."""
+import json
+import logging
+import os
+import subprocess
+import sys
+
+CONFIG = "/etc/clamavconsole/schedule.json"
+logging.basicConfig(level=logging.INFO, format="%(message)s", handlers=[logging.StreamHandler()])
+log = logging.getLogger("clamavconsole-scan")
+
+try:
+    with open(CONFIG, "r", encoding="utf-8") as stream:
+        config = json.load(stream)
+    target = config.get("target", "")
+    if not isinstance(target, str) or not target.startswith("/") or "\n" in target or "\r" in target:
+        raise ValueError("Invalid scan target in schedule configuration")
+    if not os.path.exists(target):
+        raise FileNotFoundError("Scheduled scan target does not exist: " + target)
+    command = ["/usr/bin/clamdscan", "--verbose", "--no-summary", "--stream", "--multiscan", target]
+    log.info("Scheduled ClamAV scan started: %s", target)
+    result = subprocess.run(command, check=False)
+    log.info("Scheduled ClamAV scan finished: exit status %s", result.returncode)
+    sys.exit(result.returncode)
+except Exception as exc:
+    log.error("Scheduled ClamAV scan failed: %s", exc)
+    sys.exit(2)
