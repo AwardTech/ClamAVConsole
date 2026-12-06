@@ -1,0 +1,137 @@
+#!/usr/bin/python3
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from datetime import datetime
+from pathlib import Path
+
+CONFIG = Path("/etc/clamd.d/scan.conf")
+STATE_DIR = Path("/etc/clamavconsole")
+STATE = STATE_DIR / "exclusions.json"
+BEGIN = "# BEGIN CLAMAV CONSOLE MANAGED EXCLUSIONS"
+END = "# END CLAMAV CONSOLE MANAGED EXCLUSIONS"
+
+def fail(message, code=1):
+    print(message, file=sys.stderr)
+    raise SystemExit(code)
+
+def load_paths():
+    if not STATE.exists():
+        return []
+    try:
+        data = json.loads(STATE.read_text())
+        if not isinstance(data, list) or not all(isinstance(x, str) for x in data):
+            fail("Exclusion state file has an invalid format.")
+        return data
+    except (OSError, json.JSONDecodeError) as exc:
+        fail(f"Unable to read exclusion state: {exc}")
+
+def save_state(paths):
+    STATE_DIR.mkdir(mode=0o750, parents=True, exist_ok=True)
+    tmp = STATE.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(paths, indent=2) + "\n")
+    os.chmod(tmp, 0o640)
+    os.replace(tmp, STATE)
+
+def regex_for(path):
+    escaped = re.escape(path)
+    if Path(path).is_dir():
+        return "^" + escaped + "(/|$)"
+    return "^" + escaped + "$"
+
+def render_config(paths):
+    original = CONFIG.read_text()
+    lines = original.splitlines()
+    cleaned = []
+    inside = False
+    for line in lines:
+        if line.strip() == BEGIN:
+            if inside:
+                fail("Duplicate managed exclusion block in ClamD configuration.")
+            inside = True
+            continue
+        if line.strip() == END:
+            if not inside:
+                fail("Managed exclusion block terminator found without start.")
+            inside = False
+            continue
+        if not inside:
+            cleaned.append(line)
+    if inside:
+        fail("Managed exclusion block is incomplete; refusing to change configuration.")
+    if paths:
+        if cleaned and cleaned[-1] != "":
+            cleaned.append("")
+        cleaned.append(BEGIN)
+        cleaned.extend("ExcludePath " + regex_for(path) for path in paths)
+        cleaned.append(END)
+    return "\n".join(cleaned).rstrip() + "\n"
+
+def apply(paths):
+    if not CONFIG.is_file():
+        fail(f"ClamD configuration not found: {CONFIG}")
+    before = CONFIG.read_bytes()
+    updated = render_config(paths).encode()
+    if before == updated:
+        save_state(paths)
+        print("Exclusions are already applied; no ClamD restart was needed.")
+        return
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    backup = Path("/root") / f"scan.conf.clamavconsole-{stamp}.bak"
+    shutil.copy2(CONFIG, backup)
+    fd, temp_name = tempfile.mkstemp(prefix=".scan.conf.", dir=str(CONFIG.parent))
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(updated)
+            handle.flush()
+            os.fsync(handle.fileno())
+        shutil.copystat(CONFIG, temp_name)
+        os.replace(temp_name, CONFIG)
+        result = subprocess.run(["/usr/bin/systemctl", "restart", "clamd@scan"], text=True, capture_output=True)
+        if result.returncode != 0:
+            CONFIG.write_bytes(before)
+            subprocess.run(["/usr/bin/systemctl", "restart", "clamd@scan"], capture_output=True)
+            fail("ClamD restart failed; original configuration restored. " + (result.stderr or result.stdout).strip())
+        ping = subprocess.run(["/usr/bin/clamdscan", "--ping=5"], text=True, capture_output=True)
+        if ping.returncode != 0 or "PONG" not in (ping.stdout + ping.stderr):
+            CONFIG.write_bytes(before)
+            rollback = subprocess.run(["/usr/bin/systemctl", "restart", "clamd@scan"], text=True, capture_output=True)
+            fail("ClamD did not respond after the change; original configuration restored. " +
+                 (rollback.stderr or rollback.stdout).strip())
+        save_state(paths)
+        print(f"Exclusions updated. ClamD restarted successfully. Backup: {backup}")
+    finally:
+        if os.path.exists(temp_name):
+            os.unlink(temp_name)
+
+def main():
+    if len(sys.argv) == 2 and sys.argv[1] == "list":
+        print(json.dumps(load_paths()))
+        return
+    if len(sys.argv) != 3 or sys.argv[1] not in ("add", "remove"):
+        fail("Usage: clamavconsole-exclusions list | add ABSOLUTE_PATH | remove ABSOLUTE_PATH", 2)
+    action, raw = sys.argv[1], sys.argv[2]
+    if not raw.startswith("/") or "\n" in raw or "\r" in raw or "\x00" in raw:
+        fail("Path must be an absolute filesystem path.")
+    path = os.path.realpath(raw)
+    if not os.path.exists(path):
+        fail("The selected path does not exist.")
+    if path == "/":
+        fail("Excluding the root filesystem is not permitted.")
+    paths = load_paths()
+    if action == "add":
+        if path in paths:
+            fail("That path is already excluded.")
+        paths.append(path)
+    else:
+        if path not in paths:
+            fail("That exclusion is not configured.")
+        paths.remove(path)
+    apply(paths)
+
+if __name__ == "__main__":
+    main()
