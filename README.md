@@ -11,7 +11,7 @@ A Cockpit dashboard for monitoring and managing an existing ClamAV installation 
 The dashboard has six tabs:
 
 - **Overview** — ClamD and FreshClam service state, daemon response, ClamAV version, signature database inventory, database size and last update time.
-- **Database** — signature database details, recent FreshClam activity, and a manual database update action. The manual action temporarily stops `clamav-freshclam.service`, runs `/usr/bin/freshclam`, and then attempts to restart the service.
+- **Database** — signature database details, recent FreshClam activity, and a manual database update action. The manual action detects the active FreshClam systemd unit, temporarily stops it, runs `/usr/bin/freshclam`, and then attempts to restart the same unit. Both `clamav-freshclam.service` and `freshclam.service` are supported.
 - **Manual Scan** — on-demand file, directory, or full-filesystem scans using the existing ClamD daemon through `clamdscan`. Scans are read-only; the Console does not delete, move, or quarantine files.
 - **Scheduled Scans** — optional daily or weekly read-only scans. No scheduled scan is configured by default. The dashboard creates the required systemd service and timer when an administrator saves a schedule.
 - **Scan Exclusions** — add and remove existing absolute file or directory paths. The helper maintains a Console-managed `ExcludePath` block in `/etc/clamd.d/scan.conf`, backs up the configuration before changes, restarts `clamd@scan`, and checks that ClamD responds.
@@ -126,7 +126,7 @@ The Console does not run any of the setup commands above. Repository enablement,
 - RHEL 9 or Rocky Linux 9. Developed and tested on RHEL 9.9; Rocky Linux compatibility has not been independently tested.
 - Cockpit installed and accessible.
 - An existing, administrator-configured ClamAV installation providing the five executables above.
-- The service units and configuration expected by the tested EPEL 9 package layout: `clamd@scan.service`, `clamav-freshclam.service`, `/etc/clamd.d/scan.conf`, `/etc/freshclam.conf`, and `/var/lib/clamav/`.
+- The ClamD service and configuration expected by the tested EPEL 9 package layout: `clamd@scan.service`, `/etc/clamd.d/scan.conf`, `/etc/freshclam.conf`, and `/var/lib/clamav/`. FreshClam service detection supports either `clamav-freshclam.service` or `freshclam.service`.
 - An administrator account permitted to use Cockpit superuser access.
 
 The Console does not configure ClamAV services or alter repository configuration.
