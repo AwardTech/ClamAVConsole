@@ -2,6 +2,7 @@
 (() => {
     "use strict";
 
+    const CONSOLE_VERSION = "v1.0.2";
     const POLL_INTERVAL_MS = 30000;
     const $ = (id) => document.getElementById(id);
     let polling = false;
@@ -679,6 +680,7 @@ clamdscan --fdpass /etc/hostname</pre>
     }
 
     document.addEventListener("DOMContentLoaded", async () => {
+        setText("console-version", CONSOLE_VERSION);
         const missing = await checkClamAVInstallation();
         if (missing.length) {
             showNotInstalled(missing);
