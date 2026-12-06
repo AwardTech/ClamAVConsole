@@ -606,7 +606,7 @@
                 <h3>Install ClamAV on RHEL, Rocky Linux or AlmaLinux</h3>
                 <p>Ensure the EPEL repository is enabled (and the required CodeReady Builder / CRB repository on RHEL-family systems), then run:</p>
                 <pre class="clamav-install-command">sudo dnf install clamav clamav-freshclam clamd</pre>
-                <p class="clamav-missing-note">After installation, refresh this Cockpit page. ClamAV Console will automatically load the full dashboard when all required programs are available.</p>
+                <p class="clamav-missing-note">After installation, refresh your browser (Ctrl+F5). ClamAV Console will automatically load the full dashboard when all required programs are available.</p>
                 <details class="clamav-missing-details">
                     <summary>Installation check details</summary>
                     <p>Missing or unavailable: ${missing.map((item) => escapeHtml(item)).join(", ")}</p>
