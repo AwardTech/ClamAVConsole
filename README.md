@@ -33,7 +33,9 @@ On startup, the Console checks for these executables:
 
 If one or more are unavailable, the Overview tab displays a first-run setup guide. The same procedure is documented below for administrators who prefer to prepare ClamAV before opening Cockpit.
 
-**Important:** ClamAV Console does not install, configure, enable or start ClamAV. The commands below are run by the server administrator. They describe the EPEL 9 package layout tested on RHEL 9.9; other package builds may use different service names, users or configuration paths.
+**Compatibility and testing:** ClamAV Console has been tested on **Red Hat Enterprise Linux (RHEL) 9.9 using the EPEL 9 ClamAV packages**. It has **not been tested on any other Linux distributions or versions**. No compatibility with Rocky Linux, AlmaLinux, other RHEL 9 minor releases, or other operating systems is currently claimed.
+
+**Important:** ClamAV Console does not install, configure, enable or start ClamAV. The commands below are run by the server administrator. They describe the EPEL 9 package layout tested on RHEL 9.9; service names, users and configuration paths may differ elsewhere.
 
 ### 1. Enable the required repositories
 
