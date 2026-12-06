@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AwardTech ClamAV Console</title>
+    <link href="../base1/cockpit.css" type="text/css" rel="stylesheet">
+    <link href="clamav.css" type="text/css" rel="stylesheet">
+    <script src="../base1/cockpit.js"></script>
+    <script src="app.js"></script>
+</head>
+<body>
+<main class="clamav-page">
+    <header class="page-header">
+        <div class="brand">
+            <div class="brand-icon"><span class="brand-shield">✚</span></div>
+            <div>
+                <h1>ClamAV Console</h1>
+                <div class="subtitle">AwardTech <span class="separator">•</span> Antivirus Management</div>
+            </div>
+        </div>
+        <div class="header-actions">
+            <div class="status-pill status-unknown" id="overall-status">Checking…</div>
+            <a class="github-link" href="https://github.com/AwardTech/ClamAVConsole" target="_blank" rel="noopener noreferrer" aria-label="ClamAV Console on GitHub (opens in a new tab)">
+                <svg class="github-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path fill="currentColor" d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.56.1.76-.24.76-.54v-2.08c-3.1.67-3.76-1.32-3.76-1.32-.51-1.29-1.24-1.63-1.24-1.63-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15 1 .1.76 2.04 3.21 1.45.1-.72.39-1.21.7-1.49-2.48-.28-5.09-1.24-5.09-5.52 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.42.11-2.96 0 0 .94-.3 3.05 1.15a10.6 10.6 0 0 1 5.55 0c2.11-1.45 3.05-1.15 3.05-1.15.61 1.54.23 2.68.11 2.96.72.78 1.15 1.78 1.15 3 0 4.29-2.62 5.23-5.11 5.51.4.35.75 1.03.75 2.08v3.08c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/>
+                </svg>
+                <span>ClamAV Console on GitHub</span>
+            </a>
+            <button id="refresh-btn" class="refresh-button" type="button"><span class="refresh-symbol">↻</span> Refresh</button>
+        </div>
+    </header>
+
+    <div class="connection-strip">
+        <span class="connection-dot" id="connection-dot"></span>
+        <span id="connection-message">Checking local ClamAV services…</span>
+        <span class="connection-spacer"></span>
+        <span>Host: <strong id="hostname">—</strong></span>
+        <span class="strip-divider">|</span>
+        <span>Auto-refresh: 30 seconds</span>
+    </div>
+
+    <nav class="dashboard-tabs" role="tablist" aria-label="ClamAV Console sections">
+        <button class="dashboard-tab active" id="tab-overview" type="button" role="tab" aria-selected="true" aria-controls="panel-overview" data-tab="overview">Overview</button>
+        <button class="dashboard-tab" id="tab-database" type="button" role="tab" aria-selected="false" aria-controls="panel-database" data-tab="database">Database</button>
+        <button class="dashboard-tab" id="tab-manual-scan" type="button" role="tab" aria-selected="false" aria-controls="panel-manual-scan" data-tab="manual-scan">Manual Scan</button>
+        <button class="dashboard-tab" id="tab-scheduled-scans" type="button" role="tab" aria-selected="false" aria-controls="panel-scheduled-scans" data-tab="scheduled-scans">Scheduled Scans</button>
+        <button class="dashboard-tab" id="tab-scan-exclusions" type="button" role="tab" aria-selected="false" aria-controls="panel-scan-exclusions" data-tab="scan-exclusions">Scan Exclusions</button>
+        <button class="dashboard-tab" id="tab-diagnostics" type="button" role="tab" aria-selected="false" aria-controls="panel-diagnostics" data-tab="diagnostics">Diagnostics</button>
+    </nav>
+
+    <section class="tab-panel active" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" data-panel="overview">
+    <div class="dashboard-grid">
+        <section class="metric-card protection-card">
+            <div class="card-label">Protection status</div>
+            <div class="protection-symbol" id="protection-symbol">盾</div>
+            <div class="protection-title" id="protection-title">Checking services</div>
+            <div class="protection-detail" id="protection-detail">Waiting for service information…</div>
+            <div class="service-list">
+                <div class="service-row"><span class="status-light" id="clamd-indicator"></span><span>ClamD scanner</span><strong id="clamd-status">Checking</strong></div>
+                <div class="service-row"><span class="status-light" id="freshclam-indicator"></span><span>FreshClam updates</span><strong id="freshclam-status">Checking</strong></div>
+                <div class="service-row"><span class="status-light" id="database-indicator"></span><span>Virus database</span><strong id="database-status">Checking</strong></div>
+            </div>
+        </section>
+
+        <div class="secondary-grid">
+            <section class="metric-card metric-card-small">
+                <div class="card-label">ClamAV version</div>
+                <div class="metric-value" id="clamav-version">—</div>
+                <div class="metric-note">Scanner / signature database</div>
+            </section>
+            <section class="metric-card metric-card-small">
+                <div class="card-label">Database size</div>
+                <div class="metric-value" id="database-size">—</div>
+                <div class="metric-note" id="database-files">Waiting for database files</div>
+            </section>
+            <section class="metric-card metric-card-small">
+                <div class="card-label">Database updated</div>
+                <div class="metric-value metric-date" id="database-updated">—</div>
+                <div class="metric-note">Newest signature file timestamp</div>
+            </section>
+            <section class="metric-card metric-card-small">
+                <div class="card-label">ClamD response</div>
+                <div class="metric-value" id="clamd-ping">—</div>
+                <div class="metric-note">Local daemon connectivity</div>
+            </section>
+            <section class="metric-card metric-card-small">
+                <div class="card-label">FreshClam process</div>
+                <div class="metric-value" id="freshclam-process">—</div>
+                <div class="metric-note">Automatic definition updates</div>
+            </section>
+            <section class="metric-card metric-card-small">
+                <div class="card-label">Last dashboard check</div>
+                <div class="metric-value metric-date" id="last-updated">Never</div>
+                <div class="metric-note">Local system time</div>
+            </section>
+        </div>
+    </div>
+
+    <section class="lower-grid">
+        <div class="metric-card detail-card">
+            <div class="card-heading">
+                <div>
+                    <div class="card-label">ClamAV service details</div>
+                    <div class="card-subtitle">Live information collected from this server</div>
+                </div>
+                
+            </div>
+            <div class="detail-grid">
+                <div class="detail-field"><span>ClamD unit</span><strong id="clamd-unit">clamd@scan.service</strong></div>
+                <div class="detail-field"><span>FreshClam unit</span><strong id="freshclam-unit">freshclam.service</strong></div>
+                <div class="detail-field"><span>ClamD listener</span><strong id="clamd-listener">—</strong></div>
+                <div class="detail-field"><span>ClamD account</span><strong id="clamd-user">—</strong></div>
+                <div class="detail-field"><span>FreshClam enabled</span><strong id="freshclam-enabled">—</strong></div>
+                <div class="detail-field"><span>ClamD enabled</span><strong id="clamd-enabled">—</strong></div>
+            </div>
+        </div>
+    </section>
+    </section>
+
+    <section class="tab-panel" id="panel-database" role="tabpanel" aria-labelledby="tab-database" data-panel="database">
+    <section class="metric-card database-management-card">
+        <div class="card-heading">
+            <div>
+                <div class="card-label">Database management</div>
+                <div class="card-subtitle">Signature inventory, update controls and recent FreshClam activity</div>
+            </div>
+            <span class="read-only-tag">Manual update available</span>
+        </div>
+        <div class="database-management-grid">
+            <div class="database-panel">
+                <h2>Signature databases</h2>
+                <div class="database-table-wrap">
+                    <table class="database-table">
+                        <thead><tr><th>Database</th><th>Version</th><th>Signatures</th><th>Last modified</th></tr></thead>
+                        <tbody id="database-table-body"><tr><td colspan="4" class="empty-cell">Collecting database information…</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="update-panel">
+                <h2>FreshClam updates</h2>
+                <div class="update-summary">
+                    <div><span class="detail-caption">Automatic checks</span><strong id="freshclam-checks">Checking…</strong></div>
+                    <div><span class="detail-caption">Update service</span><strong id="freshclam-auto-state">Checking…</strong></div>
+                </div>
+                <button id="update-btn" class="primary-button" type="button">↻ Check for database updates</button>
+                <div id="update-status" class="update-status" role="status" aria-live="polite">Manual updates are ready.</div>
+            </div>
+        </div>
+        <div class="freshclam-history">
+            <div class="history-heading"><h2>Recent update activity</h2><span class="card-subtitle">FreshClam system log</span></div>
+            <pre id="freshclam-log">Loading FreshClam activity…</pre>
+        </div>
+    </section>
+
+
+    </section>
+
+    <section class="tab-panel" id="panel-manual-scan" role="tabpanel" aria-labelledby="tab-manual-scan" data-panel="manual-scan">
+    <section class="metric-card scan-management-card">
+        <div class="card-heading">
+            <div>
+                <div class="card-label">Scan management</div>
+                <div class="card-subtitle">Run on-demand scans using the existing ClamD daemon</div>
+            </div>
+            
+        </div>
+        <div class="scan-controls-grid">
+            <div class="scan-options-panel">
+                <label for="scan-mode">Scan type</label>
+                <select id="scan-mode" class="scan-input">
+                    <option value="full">Full filesystem scan (/)</option>
+                    <option value="directory" selected>Directory scan</option>
+                    <option value="file">Individual file scan</option>
+                </select>
+                <label for="scan-path">Absolute path</label>
+                <input id="scan-path" class="scan-input" type="text" value="/etc" placeholder="For example /var/www" autocomplete="off" spellcheck="false">
+                <div id="scan-path-help" class="scan-help">Enter an absolute directory path. Directory scans are recursive.</div>
+                <div class="scan-action-row">
+                    <button id="start-scan-btn" class="primary-button" type="button">▶ Start scan</button>
+                    <button id="stop-scan-btn" class="danger-button" type="button" disabled>■ Stop scan</button>
+                </div>
+                <div class="scan-safety-note">Scans are read-only. No files will be deleted, moved or quarantined.</div>
+            </div>
+            <div class="scan-summary-panel">
+                <h2>Current scan</h2>
+                <div class="scan-state-row"><span id="scan-state-indicator" class="status-light"></span><strong id="scan-state">Idle</strong></div>
+                <div class="scan-progress-track"><div id="scan-progress-bar" class="scan-progress-bar"></div></div>
+                <div class="scan-progress-caption" id="scan-progress-caption">Waiting for a scan to start</div>
+                <div class="scan-stats-grid">
+                    <div><span>Targets reported</span><strong id="scan-files">0</strong></div>
+                    <div><span>Infected files</span><strong id="scan-infected">0</strong></div>
+                    <div><span>Errors</span><strong id="scan-errors">0</strong></div>
+                    <div><span>Elapsed</span><strong id="scan-elapsed">00:00</strong></div>
+                </div>
+            </div>
+        </div>
+        <div class="scan-output-section">
+            <div class="history-heading"><h2>Scan output</h2><span class="card-subtitle" id="scan-target-label">No scan running</span></div>
+            <pre id="scan-output" aria-live="polite">Scan results will appear here.</pre>
+        </div>
+        <div class="scan-history-section">
+            <div class="history-heading"><h2>Recent scan history</h2><span class="card-subtitle">Completed and stopped scan summaries</span></div>
+            <pre id="scan-history">Loading scan history…</pre>
+        </div>
+    </section>
+
+    </section>
+
+    <section class="tab-panel" id="panel-scheduled-scans" role="tabpanel" aria-labelledby="tab-scheduled-scans" data-panel="scheduled-scans">
+    <section class="metric-card scan-management-card" id="scheduled-scan-card">
+        <div class="card-heading">
+            <div>
+                <div class="card-label">Scheduled scans</div>
+                <div class="card-subtitle">Optional automatic scans using the existing ClamD daemon</div>
+            </div>
+            
+        </div>
+        <div class="scan-controls-grid">
+            <div class="scan-options-panel">
+                <label for="schedule-mode">Schedule</label>
+                <select id="schedule-mode" class="scan-input">
+                    <option value="none">No scheduled scans</option>
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                </select>
+                <div id="schedule-options">
+                    <label for="schedule-day" id="schedule-day-label">Day</label>
+                    <select id="schedule-day" class="scan-input">
+                        <option value="Mon">Monday</option><option value="Tue">Tuesday</option><option value="Wed">Wednesday</option>
+                        <option value="Thu">Thursday</option><option value="Fri">Friday</option><option value="Sat">Saturday</option><option value="Sun">Sunday</option>
+                    </select>
+                    <label for="schedule-time">Start time (server local time)</label>
+                    <input id="schedule-time" class="scan-input" type="time" value="02:00">
+                    <label for="schedule-target">Scan path</label>
+                    <input id="schedule-target" class="scan-input" type="text" value="/etc" placeholder="/var/www" autocomplete="off" spellcheck="false">
+                </div>
+                <button id="save-schedule-btn" class="primary-button" type="button">Save schedule</button>
+                <div class="scan-safety-note">No scheduled scans is the default. Scheduled scans are read-only and never delete, move or quarantine files.</div>
+            </div>
+            <div class="scan-summary-panel">
+                <h2>Schedule status</h2>
+                <div class="scan-state-row"><span id="schedule-indicator" class="status-light"></span><strong id="schedule-status">Checking…</strong></div>
+                <div class="detail-field"><span>Next scheduled run</span><strong id="schedule-next">—</strong></div>
+                <div class="detail-field"><span>Configured scan</span><strong id="schedule-description">—</strong></div>
+                <div id="schedule-message" class="update-status" role="status" aria-live="polite">Checking scheduled scan configuration…</div>
+            </div>
+        </div>
+    </section>
+
+    </section>
+
+    <section class="tab-panel" id="panel-scan-exclusions" role="tabpanel" aria-labelledby="tab-scan-exclusions" data-panel="scan-exclusions">
+    <section class="metric-card scan-management-card" id="exclusions-card">
+        <div class="card-heading">
+            <div>
+                <div class="card-label">Scan exclusions</div>
+                <div class="card-subtitle">Exclude selected files and directories from on-demand and scheduled scans</div>
+            </div>
+            
+        </div>
+        <div class="scan-controls-grid">
+            <div class="scan-options-panel">
+                <label for="exclusion-path">File or directory path</label>
+                <input id="exclusion-path" class="scan-input" type="text" placeholder="/var/cache/example" autocomplete="off" spellcheck="false">
+                <div class="scan-help">Enter an existing absolute path. Directory exclusions also cover everything beneath that directory.</div>
+                <button id="add-exclusion-btn" class="primary-button" type="button">Add exclusion</button>
+                <div class="scan-safety-note">Changes update ClamD's ExcludePath rules. ClamD is restarted to apply them; any active scan may be interrupted.</div>
+                <div id="exclusion-message" class="update-status" role="status" aria-live="polite">Loading configured exclusions…</div>
+            </div>
+            <div class="scan-summary-panel">
+                <h2>Configured exclusions</h2>
+                <div id="exclusion-list" class="exclusion-list"><div class="empty-exclusions">Loading exclusions…</div></div>
+            </div>
+        </div>
+    </section>
+
+    </section>
+
+    <section class="tab-panel" id="panel-diagnostics" role="tabpanel" aria-labelledby="tab-diagnostics" data-panel="diagnostics">
+    <details class="raw-details" open>
+        <summary>Diagnostic output <span class="raw-hint">Command results and database inventory</span></summary>
+        <pre id="diagnostics">Diagnostics will appear here after the first refresh…</pre>
+    </details>
+    </section>
+
+    <footer class="page-footer">
+        <span>Last updated: <strong id="footer-updated">Never</strong></span>
+        <span>Hardware host: <strong id="footer-host">Local RHEL server</strong></span>
+    </footer>
+</main>
+</body>
+</html>
