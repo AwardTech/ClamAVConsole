@@ -613,7 +613,7 @@
         status.textContent = "ClamAV not installed";
         $("connection-dot").className = "connection-dot disconnected";
         $("connection-message").textContent = "ClamAV Console is running; ClamAV is not installed on this server.";
-        Array.from(document.querySelector(".connection-strip").children).slice(2).forEach((node) => { node.hidden = true; });
+        Array.from(document.querySelector(".connection-strip").children).slice(2).forEach((node) => { if (node.id !== "console-version-container") node.hidden = true; });
         $("panel-overview").innerHTML = `
             <section class="metric-card clamav-missing-card">
                 <div class="clamav-missing-heading">
