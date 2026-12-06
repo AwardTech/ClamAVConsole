@@ -603,10 +603,48 @@
                         <p>ClamAV Console has loaded successfully, but the required ClamAV programs were not found on this server.</p>
                     </div>
                 </div>
-                <h3>Install ClamAV on RHEL, Rocky Linux or AlmaLinux</h3>
-                <p>Ensure the EPEL repository is enabled (and the required CodeReady Builder / CRB repository on RHEL-family systems), then run:</p>
-                <pre class="clamav-install-command">sudo dnf install clamav clamav-freshclam clamd</pre>
-                <p class="clamav-missing-note">After installation, refresh your browser (Ctrl+F5). ClamAV Console will automatically load the full dashboard when all required programs are available.</p>
+                <h3>Set up ClamAV on RHEL 9, Rocky Linux 9 or AlmaLinux 9</h3>
+                <p>This is an administrator-guided setup. Run the commands as root or prefix them with <code>sudo</code>. ClamAV Console will not install or configure ClamAV for you.</p>
+
+                <h4>1. Enable the required repositories</h4>
+                <p><strong>RHEL 9:</strong> enable CodeReady Builder and install the EPEL release package:</p>
+                <pre class="clamav-install-command">subscription-manager repos --enable codeready-builder-for-rhel-9-$(arch)-rpms
+dnf install https://dl.fedoraproject.org/pub/epel/epel-release-latest-9.noarch.rpm</pre>
+                <p><strong>Rocky Linux 9 / AlmaLinux 9:</strong> enable CRB and install EPEL:</p>
+                <pre class="clamav-install-command">dnf install dnf-plugins-core epel-release
+dnf config-manager --set-enabled crb</pre>
+
+                <h4>2. Install ClamAV packages</h4>
+                <pre class="clamav-install-command">dnf install clamav clamav-freshclam clamd</pre>
+
+                <h4>3. Configure FreshClam</h4>
+                <p>Open <code>/etc/freshclam.conf</code>. Ensure the <code>Example</code> directive is commented out (the line should read <code>#Example</code>). Set the database owner to the account used by the EPEL package:</p>
+                <pre class="clamav-install-command">DatabaseOwner clamupdate</pre>
+                <p>Ensure the database directory exists and is owned by <code>clamupdate</code>:</p>
+                <pre class="clamav-install-command">install -d -o clamupdate -g clamupdate /var/lib/clamav</pre>
+                <p>Download and verify the initial virus databases:</p>
+                <pre class="clamav-install-command">freshclam</pre>
+
+                <h4>4. Configure the ClamD scanner</h4>
+                <p>Open <code>/etc/clamd.d/scan.conf</code>. Ensure <code>#Example</code> is commented out. Enable the local Unix socket and set its permissions (remove any duplicate active <code>LocalSocket</code> line):</p>
+                <pre class="clamav-install-command">LocalSocket /run/clamd.scan/clamd.sock
+LocalSocketMode 660</pre>
+                <p>Keep the package's <code>User clamscan</code> setting. The default database directory is <code>/var/lib/clamav</code>. TCP listening is not required for this local Cockpit plugin.</p>
+
+                <h4>5. Enable and start the services</h4>
+                <pre class="clamav-install-command">systemctl enable --now clamav-freshclam.service
+systemctl enable --now clamd@scan.service</pre>
+
+                <h4>6. Verify the installation</h4>
+                <pre class="clamav-install-command">systemctl status clamav-freshclam.service --no-pager
+systemctl status clamd@scan.service --no-pager
+clamdscan --ping=5
+clamdscan --fdpass /etc/hostname</pre>
+                <p>The daemon should respond with <code>PONG</code>, and the test file should report <code>OK</code>. Check that database files exist in <code>/var/lib/clamav</code>.</p>
+
+                <h4>7. Load the full Console</h4>
+                <p class="clamav-missing-note">After all five required executables are available, refresh your browser with <strong>Ctrl+F5</strong>. ClamAV Console will then load the full dashboard.</p>
+                <p>These instructions describe the EPEL 9 package layout tested on RHEL 9.9. Other package builds may use different service names, users or configuration paths.</p>
                 <details class="clamav-missing-details">
                     <summary>Installation check details</summary>
                     <p>Missing or unavailable: ${missing.map((item) => escapeHtml(item)).join(", ")}</p>
