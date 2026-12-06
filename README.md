@@ -19,7 +19,7 @@ The dashboard has six tabs:
 
 Status information refreshes every 30 seconds.
 
-## Missing-ClamAV behaviour
+## Missing ClamAV behaviour
 
 ClamAV Monitor will detect if ClamAV is not installed.
 
