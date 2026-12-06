@@ -124,7 +124,7 @@ The Console does not run any of the setup commands above. Repository enablement,
 - RHEL 9 or Rocky Linux 9. Developed and tested on RHEL 9.9; Rocky Linux compatibility has not been independently tested.
 - Cockpit installed and accessible.
 - An existing, administrator-configured ClamAV installation providing the five executables above.
-- The service units and configuration expected by the dashboard: `clamd@scan.service`, `freshclam.service`, `/etc/clamd.d/scan.conf`, `/etc/freshclam.conf`, and `/var/lib/clamav/`.
+- The service units and configuration expected by the tested EPEL 9 package layout: `clamd@scan.service`, `clamav-freshclam.service`, `/etc/clamd.d/scan.conf`, `/etc/freshclam.conf`, and `/var/lib/clamav/`.
 - An administrator account permitted to use Cockpit superuser access.
 
 The Console does not configure ClamAV services or alter repository configuration.
