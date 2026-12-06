@@ -86,16 +86,16 @@
         const commands = [
             ["hostname", ["-f"]],
             ["systemctl", ["is-active", "clamd@scan"]],
-            ["systemctl", ["is-active", "freshclam"]],
+            ["systemctl", ["is-active", "clamav-freshclam.service"]],
             ["systemctl", ["is-enabled", "clamd@scan"]],
-            ["systemctl", ["is-enabled", "freshclam"]],
+            ["systemctl", ["is-enabled", "clamav-freshclam.service"]],
             ["clamdscan", ["--ping=3"]],
             ["clamscan", ["--version"]],
             ["bash", ["-lc", "grep -E '^(TCPSocket|TCPAddr|LocalSocket|User|LogSyslog)' /etc/clamd.d/scan.conf 2>/dev/null || true"]],
             ["bash", ["-lc", "find /var/lib/clamav -maxdepth 1 -type f \\( -name '*.cvd' -o -name '*.cld' \\) -printf '%f|%s|%T@\\n' 2>/dev/null | sort"]],
             ["pgrep", ["-a", "-x", "freshclam"]],
             ["bash", ["-lc", `for f in /var/lib/clamav/*.cvd /var/lib/clamav/*.cld; do [ -f "$f" ] || continue; info=$(sigtool --info "$f" 2>/dev/null); ver=$(printf '%s\n' "$info" | awk '/^Version:/ {print $2; exit}'); sig=$(printf '%s\n' "$info" | awk '/^Signatures:/ {print $2; exit}'); printf '%s|%s|%s\n' "$(basename "$f")" "\${ver:--}" "\${sig:--}"; done`]],
-            ["bash", ["-lc", "journalctl -u freshclam -n 35 --no-pager 2>/dev/null || journalctl -t freshclam -n 35 --no-pager 2>/dev/null || true"]],
+            ["bash", ["-lc", "journalctl -u clamav-freshclam.service -n 35 --no-pager 2>/dev/null || journalctl -t freshclam -n 35 --no-pager 2>/dev/null || true"]],
             ["bash", ["-lc", "grep -E '^(Checks|DatabaseDirectory|DatabaseOwner|LogSyslog|NotifyClamd|ScriptedUpdates)' /etc/freshclam.conf 2>/dev/null || true"]]
         ];
 
@@ -164,8 +164,8 @@
             setText("last-updated", now);
             setText("footer-updated", now);
             const diagnostic = [
-                "=== Service status ===", "clamd@scan: " + clamd.output, "freshclam: " + freshclam.output,
-                "clamd@scan enabled: " + clamdEnabled.output, "freshclam enabled: " + freshclamEnabled.output,
+                "=== Service status ===", "clamd@scan: " + clamd.output, "clamav-freshclam.service: " + freshclam.output,
+                "clamd@scan enabled: " + clamdEnabled.output, "clamav-freshclam enabled: " + freshclamEnabled.output,
                 "", "=== ClamD ping ===", ping.output, "", "=== ClamAV version ===", version.output,
                 "", "=== Selected ClamD configuration ===", config.output,
                 "", "=== Virus database files (name | bytes | modified epoch) ===", db.output,
@@ -197,7 +197,7 @@
         status.className = "update-status update-running";
         status.textContent = "Stopping the automatic updater and checking for database updates…";
 
-        const script = "set +e; systemctl stop freshclam.service || exit 20; /usr/bin/freshclam --stdout --verbose; update_rc=$?; systemctl start freshclam.service; start_rc=$?; echo; echo \"FreshClam exit code: $update_rc\"; echo \"Service restart exit code: $start_rc\"; if [ $start_rc -ne 0 ]; then exit 21; fi; exit $update_rc";
+        const script = "set +e; systemctl stop clamav-freshclam.service || exit 20; /usr/bin/freshclam --stdout --verbose; update_rc=$?; systemctl start clamav-freshclam.service; start_rc=$?; echo; echo \"FreshClam exit code: $update_rc\"; echo \"Service restart exit code: $start_rc\"; if [ $start_rc -ne 0 ]; then exit 21; fi; exit $update_rc";
         let output = "";
         const process = cockpit.spawn(["/bin/bash", "-lc", script], { superuser: "require", err: "message" });
         process.stream((chunk) => {
