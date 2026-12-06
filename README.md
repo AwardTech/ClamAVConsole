@@ -2,6 +2,8 @@
 
 A Cockpit dashboard for monitoring and managing an existing ClamAV installation on a RHEL-family Linux server.
 
+![ClamAV Console with ClamAV installed](screenshots/clamav-installed.webp)
+
 **Scope:** ClamAV Console installs only the Cockpit interface and its helper scripts. It does not install, configure, enable, or start ClamAV. Administrators remain responsible for ClamAV packages, repositories, configuration, virus databases, and service operation.
 
 ## Features
@@ -18,6 +20,10 @@ The dashboard has six tabs:
 Status information refreshes every 30 seconds.
 
 ## Missing-ClamAV behaviour
+
+ClamAV Monitor will detect if ClamAV is not installed.
+
+![ClamAV Console with ClamAV not installed](screenshots/clamav-not-installed.webp)
 
 On startup, the Console checks for these executables:
 
